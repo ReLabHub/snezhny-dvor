@@ -25,6 +25,7 @@ button[aria-pressed=true]{background:#ffe3a8}
 #undo{box-shadow:none;background:#ffe3a8}
 #undo[hidden]{display:none}
 @media(max-width:480px){button{padding:0 11px;font-size:14px}h1{position:absolute;clip-path:inset(50%)}#score{margin-top:12px}}
+@media(max-width:380px){.top{left:10px;right:10px;gap:6px}.btns{gap:5px}button{padding:0 8px;font-size:13px}#score{font-size:14px;margin-top:13px}#msg{font-size:14px}}
 </style>
 </head>
 <body>
@@ -39,7 +40,7 @@ button[aria-pressed=true]{background:#ffe3a8}
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
-const KEY='snow-yard-1',CELL=8;
+const KEY='snow-yard-2',CELL=8;
 let W=0,H=0,D=1,HOR=0,MAXR=60,bg,tr,tg,fresh,cols,rows,items=[],flakes=[],drag=null,storm=0,last=0,healT=0,spawnT=0,parts=[],undoData=null,msgT=0;
 
 /* ---------- MAX: лёгкая вибрация, если игра открыта внутри мессенджера ---------- */
@@ -190,11 +191,20 @@ function step(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;
   g.fillStyle='#fff';for(let i=parts.length;i--;){const p=parts[i];p.t-=dt*1.6;if(p.t<=0){parts.splice(i,1);continue}p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;g.globalAlpha=p.t;g.beginPath();g.arc(p.x,p.y,p.r,0,TAU);g.fill()}
   g.globalAlpha=.9;const v=storm?4:1;for(const f of flakes){f.y+=f.s*dt*v;f.x+=Math.sin(t/900+f.p)*12*dt+(storm?60*dt:0);if(f.y>H){f.y=-5;f.x=R(0,W)}if(f.x>W)f.x=0;g.fillStyle=f.y>HOR?'#ffffff':'#ffffffcc';g.beginPath();g.arc(f.x,f.y,f.r*(storm?1.3:1),0,TAU);g.fill()}g.globalAlpha=1;
   requestAnimationFrame(step)}
-size();addEventListener('resize',size);
-try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)items=unpack(s)}catch(e){items=[]}
-if(!items.length){spawn();spawn();const o=item(W*.3,HOR+(H-HOR)*.5,MAXR*.8);items.push(o)}
-count();msgT=8;try{window.WebApp?.ready?.()}catch(e){}
-requestAnimationFrame(step);
+/* мессенджер может открыть окно нулевого размера, поэтому ждём нормальных размеров */
+let ready=false;
+const ok=o=>o&&Array.isArray(o.r)&&o.r.length>0&&o.r.length<4&&[o.x,o.y,...o.r].every(Number.isFinite)&&o.x>=0&&o.x<=1&&o.y>=0&&o.y<=1.01&&o.r.every(r=>r>0&&r<=1.01);
+function fit(){if(innerWidth<200||innerHeight<240)return;
+  if(ready&&innerWidth===W&&innerHeight===H)return;
+  size();for(const o of items){o.x=clamp(o.x,base(o),W-base(o));o.y=clamp(o.y,HOR+20,H-8)}
+  if(ready)return;ready=true;
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))items=unpack(s.filter(ok))}catch(e){items=[]}
+  if(!items.length){spawn();spawn();items.push(item(W*.3,HOR+(H-HOR)*.5,MAXR*.8))}
+  count();msgT=8;try{window.WebApp?.ready?.()}catch(e){}
+  requestAnimationFrame(step)}
+addEventListener('resize',fit);
+const wait=setInterval(()=>{fit();if(ready)clearInterval(wait)},100);
+fit();
 }
 </script>
 </body>
