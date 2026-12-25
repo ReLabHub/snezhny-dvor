@@ -21,6 +21,16 @@ button:focus-visible{outline:3px solid #d8322f;outline-offset:2px}
 button[aria-pressed=true]{background:#ffe3a8}
 #score,h1{white-space:nowrap}
 #msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:14px;background:#10294a;color:#fff;text-align:center;transition:opacity .4s;display:flex;gap:12px;align-items:center;pointer-events:none}
+#rate{display:none;margin-top:6px;min-height:40px}
+.rated #rate{display:inline-block}
+#board{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0b2242b0}
+#board[hidden]{display:none}
+#card{width:min(360px,100%);max-height:86vh;overflow:auto;background:#fff;border-radius:20px;padding:18px}
+#card h2{margin:0 0 4px;font-size:21px}#card p{margin:0 0 10px;font-weight:400}
+#card ol{list-style:none;margin:0 0 14px;padding:0}
+#card li{display:flex;gap:10px;padding:8px 10px;border-radius:10px}#card li.me{background:#ffe3a8}
+#card li b{flex:none;width:24px}#card li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#close{width:100%;background:#d8322f;color:#fff;box-shadow:0 3px 0 #96201e}
 #msg.off{opacity:0;visibility:hidden}
 #undo{box-shadow:none;background:#ffe3a8}
 #undo[hidden]{display:none}
@@ -31,9 +41,10 @@ button[aria-pressed=true]{background:#ffe3a8}
 <body>
 <canvas id="c" aria-label="Снежный двор: катайте снежки и ставьте их друг на друга"></canvas>
 <div class="top">
-  <div><h1>Снежный двор</h1><div id="score" aria-live="polite">Снеговиков: 0</div></div>
+  <div><h1>Снежный двор</h1><div id="score" aria-live="polite">Снеговиков: 0</div><button id="rate">Рейтинг</button></div>
   <div class="btns"><button id="snd" aria-pressed="false">Звук</button><button id="fresh">Снегопад</button><button id="clear">Заново</button></div>
 </div>
+<div id="board" role="dialog" aria-modal="true" aria-labelledby="bt" hidden><div id="card"><h2 id="bt">Рейтинг чата</h2><p id="bp"></p><ol id="bl"></ol><button id="close">Играть дальше</button></div></div>
 <div id="msg" role="status"><span id="txt">Катите снежок по снегу, и он вырастет</span><button id="undo" hidden>Вернуть</button></div>
 <script>
 {
@@ -45,6 +56,25 @@ let W=0,H=0,D=1,HOR=0,MAXR=60,bg,tr,tg,fresh,cols,rows,items=[],flakes=[],drag=n
 
 /* ---------- MAX: лёгкая вибрация, если игра открыта внутри мессенджера ---------- */
 function buzz(k){try{window.WebApp?.HapticFeedback?.impactOccurred(k)}catch(e){}}
+
+/* ---------- рейтинг: адрес сервера бота, пусто = рейтинг выключен ---------- */
+const API='https://185-47-131-142.sslip.io:8443',QK='snow-queue-1';
+const init=()=>window.WebApp?.initData||'',rated=()=>API.startsWith('http')&&!!init();
+let queue=[],busy=false,tries=0;try{queue=JSON.parse(localStorage.getItem(QK))||[]}catch(e){}
+function keep(){try{localStorage.setItem(QK,JSON.stringify(queue))}catch(e){}}
+async function ask(path,extra){const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({d:init(),...extra})});if(!r.ok)throw r.status;return r.json()}
+async function flush(){if(busy||!queue.length||!rated())return;busy=true;let pause=2200;
+  try{const d=await ask('/api/score',{e:queue[0]});queue.shift();keep();tries=0;if(d.place&&!queue.length)say('Ваше место в чате: '+d.place+' из '+d.players)}
+  catch(e){if(e===400){queue.shift();keep()}else pause=Math.min(60000,3000*2**tries++)}
+  busy=false;if(queue.length)setTimeout(flush,pause)}
+function scored(){if(!API.startsWith('http'))return;queue.push(self.crypto?.randomUUID?.()||'e'+Date.now()+'-'+Math.random().toString(36).slice(2,10));queue=queue.slice(-50);keep();flush()}
+async function board(){$('board').hidden=false;$('bl').textContent='';$('bp').textContent='Загружаю…';$('close').focus();
+  try{const d=await ask('/api/top');$('bp').textContent=d.chat?(d.top.length?'Вы слепили всего: '+d.total:'Пока пусто. Слепите первого снеговика!'):'Вы слепили всего: '+d.total+'. Чтобы соревноваться, откройте игру кнопкой бота в групповом чате.';
+    d.top.forEach((q,i)=>{const li=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span'),k=document.createElement('strong');b.textContent=i+1;n.textContent=q.name;k.textContent=q.n;if(q.me)li.className='me';li.append(b,n,k);$('bl').append(li)})}
+  catch(e){$('bp').textContent=e===403?'Закройте игру и откройте её снова из MAX.':'Рейтинг сейчас недоступен. Снеговики сохранятся и засчитаются позже.'}}
+$('rate').onclick=board;$('close').onclick=()=>{$('board').hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('board').hidden=true});
+{let n=0;const w=setInterval(()=>{if(rated()){document.body.classList.add('rated');flush()}if(rated()||++n>40)clearInterval(w)},250)}
 
 /* ---------- звук ---------- */
 let ac=null,noise=null,sound=false,crunchD=0;
@@ -88,7 +118,7 @@ function partner(o){if(o.b.length>2)return null;let best=null,bd=1e9;
 function join(o,q){q.b=[...q.b,...o.b].sort((a,b)=>b.r-a.r);
   for(let i=1;i<q.b.length;i++)q.b[i].r=Math.min(q.b[i].r,q.b[i-1].r*.86);
   items.splice(items.indexOf(o),1);q.pop=1;q.vx=q.vy=0;puff(q.x,q.y-height(q)*.6,16);crunch(.5,700);
-  if(q.b.length===3){q.hop=1;buzz('heavy');say(men()===1?'Первый снеговик готов! Нажмите на него':'Ещё один снеговик!')}
+  if(q.b.length===3){q.hop=1;buzz('heavy');say(men()===1?'Первый снеговик готов! Нажмите на него':'Ещё один снеговик!');scored()}
   else{buzz('medium');say('Остался ещё один ком')}
   count();save()}
 function puff(x,y,n){if(calm)n=4;while(n--)parts.push({x,y,vx:R(-130,130),vy:R(-170,20),r:R(1.5,4.5),t:1})}
