@@ -129,17 +129,30 @@ function builder(c,x,y,h){const f=(q,...p)=>{c.fillStyle=q;c.beginPath();c.round
   c.fillStyle='#3e6a9e50';c.beginPath();c.ellipse(6,0,30,6,0,0,TAU);c.fill();
   f('#27406b',-14,-30,12,28,3);f('#27406b',2,-30,12,28,3);f('#3a2a22',-18,-6,17,8,4);f('#3a2a22',1,-6,17,8,4);
   f('#ff8a1e',-18,-60,36,34,9);f('#ffe95c',-18,-44,36,5,0);f('#ffe95c',-11,-60,5,33,0);f('#ffe95c',6,-60,5,33,0);
-  o('#f3c19d',0,-73,17);
-  c.fillStyle='#ffc61a';c.beginPath();c.arc(0,-78,18.5,Math.PI,0);c.fill();f('#ffc61a',-23,-80,46,5.5,2.7);f('#ffe27a',-3,-97,6,17,3);
-  l('#6b3f22',2.4,[-11,-70],[-4,-73]);l('#6b3f22',2.4,[11,-70],[4,-73]);
-  c.strokeStyle='#23304a';c.lineWidth=2.2;for(const k of[-7,7]){c.beginPath();c.arc(k,-68,3.2,.2,Math.PI-.2);c.stroke()}
-  c.strokeStyle='#5fb9f2';c.lineWidth=3;for(const k of[-8,8]){c.beginPath();c.moveTo(k,-64);c.lineTo(k*1.25,-57);c.stroke()}
-  o('#e98f78',0,-66,3);c.fillStyle='#7c2a25';c.beginPath();c.arc(0,-56.5,5,Math.PI,0);c.fill();
+  /* голова запрокинута: каска сзади, лицо смотрит в небо */
+  f('#e5ad87',-7,-66,14,12,3);
+  c.fillStyle='#e0a80c';c.beginPath();c.ellipse(0,-88,24,9,0,0,TAU);c.fill();c.fillStyle='#ffc61a';c.beginPath();c.ellipse(0,-91,18,10,0,0,TAU);c.fill();
+  o('#f3c19d',0,-77,17);
+  l('#6b3f22',2.4,[-12,-87],[-4,-91]);l('#6b3f22',2.4,[12,-87],[4,-91]);
+  l('#23304a',2.4,[-11,-85],[-7,-83],[-3.5,-85]);l('#23304a',2.4,[11,-85],[7,-83],[3.5,-85]);
+  o('#e98f78',0,-81,3.4);o('#a9553f',-1.3,-80,.8);o('#a9553f',1.3,-80,.8);
+  c.fillStyle='#7c2a25';c.beginPath();c.ellipse(0,-70,8,6.6,0,0,TAU);c.fill();f('#fff',-5,-76,10,2.6,1);c.fillStyle='#e8736a';c.beginPath();c.ellipse(0,-66.4,4.6,2.5,0,0,TAU);c.fill();
   l('#ff8a1e',8,[-16,-54],[-25,-42],[-22,-30]);l('#ff8a1e',8,[16,-54],[25,-42],[22,-30]);o('#f3c19d',-22,-28,4.6);o('#f3c19d',22,-28,4.6);
   l('#8a5a33',3.6,[-22,-34],[-22,-8]);f('#66758a',-31,-13,18,8,2);
+  /* указатель */
+  f('#7a4d2b',-88,-88,6,90,2);c.fillStyle='#fff';c.beginPath();c.ellipse(-85,1,13,4,0,0,TAU);c.fill();
+  c.save();c.translate(-84,-96);c.rotate(-.05);c.fillStyle='#8a5229';c.beginPath();c.moveTo(-44,-17);c.lineTo(28,-17);c.lineTo(50,0);c.lineTo(28,17);c.lineTo(-44,17);c.closePath();c.fill();
+  c.fillStyle='#ffe2a6';c.beginPath();c.moveTo(-41,-14);c.lineTo(27,-14);c.lineTo(45,0);c.lineTo(27,14);c.lineTo(-41,14);c.closePath();c.fill();
+  c.fillStyle='#6b2f14';c.font='700 24px "Trebuchet MS",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Саша',-4,1);c.restore();
   c.restore();tearAt={x,y,k:h/100}}
 /* слёзы капают */
-function tears(t){if(!tearAt||calm)return;const{x,y,k}=tearAt;g.fillStyle='#6cc4f7';for(let i=0;i<6;i++){const s=i%2?1:-1,q=(t/1100+i/6)%1;g.globalAlpha=1-q*.6;g.beginPath();g.ellipse(x+s*(10+q*13)*k,y+(-60-Math.sin(q*3.1)*7+q*56)*k,2.1*k,3.1*k,0,0,TAU);g.fill()}g.globalAlpha=1}
+function tears(t){if(!tearAt)return;if(calm)t=700;const{x,y,k}=tearAt;g.save();g.translate(x,y);g.scale(k,k);
+  const P=(d,q)=>[d*(8+q*40),-84-q*62+q*q*147];
+  for(const d of[-1,1]){const w=1+Math.sin(t/260+d)*.06;g.fillStyle='#7cc8f5';g.globalAlpha=.75;g.beginPath();g.ellipse(d*48,2,17*w,4.2*w,0,0,TAU);g.fill();
+    g.globalAlpha=.55;g.strokeStyle='#8fd3fb';g.lineCap='round';g.lineWidth=3.4;g.beginPath();for(let i=0;i<=12;i++)g.lineTo(...P(d,i/12));g.stroke();
+    g.fillStyle='#3fa9ee';for(let i=0;i<9;i++){const q=(t/1000+i/9)%1,[a,b]=P(d,q);g.globalAlpha=.95;g.beginPath();g.arc(a+Math.sin(i*5)*2.2,b+Math.cos(i*7)*2.2,2+(i%3)*.7,0,TAU);g.fill()}
+    for(let i=0;i<3;i++){const q=(t/420+i/3)%1;g.globalAlpha=1-q;g.beginPath();g.arc(d*48+(i-1)*13*q,-Math.sin(q*3.1)*9,1.7,0,TAU);g.fill()}}
+  g.restore()}
 function paint(){bg=document.createElement('canvas');bg.width=W*D;bg.height=H*D;const c=bg.getContext('2d');c.scale(D,D);
   let l=c.createLinearGradient(0,0,0,HOR);l.addColorStop(0,'#0f2f57');l.addColorStop(.65,'#2d6a9b');l.addColorStop(1,'#f0b98d');c.fillStyle=l;c.fillRect(0,0,W,HOR+40);
   c.fillStyle='#fff';for(let i=0;i<46;i++){c.globalAlpha=R(.3,.9);c.beginPath();c.arc(R(0,W),R(0,HOR*.55),R(.5,1.5),0,TAU);c.fill()}c.globalAlpha=1;
