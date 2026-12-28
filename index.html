@@ -58,7 +58,7 @@ let W=0,H=0,D=1,HOR=0,MAXR=60,bg,tr,tg,fresh,cols,rows,items=[],flakes=[],drag=n
 function buzz(k){try{window.WebApp?.HapticFeedback?.impactOccurred(k)}catch(e){}}
 
 /* ---------- рейтинг: адрес сервера бота, пусто = рейтинг выключен ---------- */
-const API='https://5-134-116-59.sslip.io:8443',QK='snow-queue-1';
+const API='https://5.134.116.59:8443',QK='snow-queue-1';
 const init=()=>window.WebApp?.initData||'',rated=()=>API.startsWith('http')&&!!init();
 let queue=[],busy=false,tries=0;try{queue=JSON.parse(localStorage.getItem(QK))||[]}catch(e){}
 function keep(){try{localStorage.setItem(QK,JSON.stringify(queue))}catch(e){}}
